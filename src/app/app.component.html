@@ -1,0 +1,1301 @@
+<div class="app-layout" [class.km-mode]="lang === 'km'">
+  <!-- Clean Executive Sidebar -->
+  <aside class="sidebar">
+    <div class="sb-brand">
+      <div class="sb-logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 2L3 7v2h18V7l-9-5z" />
+          <path d="M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18" />
+        </svg>
+      </div>
+      <div>
+        <div class="sb-title">{{ t('CamHealth Hub', 'មជ្ឈមណ្ឌល CamHealth') }}</div>
+        <div class="sb-sub">{{ t('Ministry of Health', 'ក្រសួងសុខាភិបាល') }}</div>
+      </div>
+    </div>
+
+    <nav class="sb-nav">
+      <button [class.sb-active]="activeTab === 'overview'" (click)="activeTab = 'overview'">
+        <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="7" height="9" rx="1.5" />
+          <rect x="14" y="3" width="7" height="5" rx="1.5" />
+          <rect x="14" y="12" width="7" height="9" rx="1.5" />
+          <rect x="3" y="16" width="7" height="5" rx="1.5" />
+        </svg>
+        <span class="sb-nav-text">{{ t('Dashboard', 'ផ្ទាំងទិដ្ឋភាពទូទៅ') }}</span>
+      </button>
+
+      <button [class.sb-active]="activeTab === 'appointments'" (click)="activeTab = 'appointments'">
+        <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="4" width="18" height="18" rx="2" />
+          <path d="M16 2v4M8 2v4M3 10h18" />
+        </svg>
+        <span class="sb-nav-text">{{ t('Patient Queue', 'ជួររង់ចាំ') }}</span>
+        <span class="sb-badge">{{ overview?.stats?.activeQueue ?? 0 }}</span>
+      </button>
+
+      <button [class.sb-active]="activeTab === 'cooperation'" (click)="activeTab = 'cooperation'">
+        <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5" />
+        </svg>
+        <span class="sb-nav-text">{{ t('Transfers', 'ការផ្ទេរឆ្លងមន្ទីរពេទ្យ') }}</span>
+        <span class="sb-badge">{{ overview?.stats?.pendingReferrals ?? 0 }}</span>
+      </button>
+
+      <button [class.sb-active]="activeTab === 'ehr'" (click)="activeTab = 'ehr'">
+        <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+          <path d="M14 2v6h6M12 18v-6M9 15h6" />
+        </svg>
+        <span class="sb-nav-text">{{ t('Citizen EHR', 'ប្រវត្តិជំងឺ') }}</span>
+        <span class="sb-badge">{{ overview?.patients?.length ?? 0 }}</span>
+      </button>
+
+      <button [class.sb-active]="activeTab === 'network'" (click)="activeTab = 'network'">
+        <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4M9 9h.01M9 13h.01M9 17h.01" />
+        </svg>
+        <span class="sb-nav-text">{{ t('Member Hospitals', 'មន្ទីរពេទ្យសមាជិក') }}</span>
+        <span class="sb-badge">{{ overview?.hospitals?.length ?? 0 }}</span>
+      </button>
+
+      <button [class.sb-active]="activeTab === 'security'" (click)="activeTab = 'security'">
+        <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+          <path d="M9 12l2 2 4-4" />
+        </svg>
+        <span class="sb-nav-text">{{ t('Security', 'សុវត្ថិភាព') }}</span>
+        <span class="sb-badge">{{ securityStats.blocked }}</span>
+      </button>
+    </nav>
+
+    <div class="sb-divider"></div>
+
+    <div class="sb-links">
+      <a class="sb-link" [href]="selectedBrand.portalUrl" target="_blank" rel="noopener">
+        <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3" />
+        </svg>
+        <span>{{ t('Hospital Member Desk', 'គេហទំព័រមន្ទីរពេទ្យ') }}</span>
+      </a>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <div class="shell">
+    <!-- Minimal Executive Header with Dynamic Node Logo -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="header-logo" [style.background]="selectedBrand.color">
+          @if (selectedBrand.emblem === 'shield') {
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M12 3l7 3v5c0 5-3.2 8.7-7 10-3.8-1.3-7-5-7-10V6l7-3z" />
+              <path d="M12 8v6M9 11h6" />
+            </svg>
+          } @else if (selectedBrand.emblem === 'heart') {
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M12 21s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z" />
+            </svg>
+          } @else if (selectedBrand.emblem === 'clinic') {
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <rect x="4" y="5" width="16" height="15" rx="2" />
+              <path d="M12 9v6M9 12h6" />
+            </svg>
+          } @else if (selectedBrand.emblem === 'leaf') {
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M19 4C11 4 5 10 5 18c8 0 14-6 14-14z" />
+            </svg>
+          } @else {
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M12 2L3 7v2h18V7l-9-5z" />
+              <path d="M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18" />
+            </svg>
+          }
+        </div>
+        <div>
+          <h1 class="page-title">{{ pageTitle }}</h1>
+          <div class="header-sub-row">
+            <span class="node-tag">{{ currentHospitalName }}</span>
+            <button
+              type="button"
+              class="live-pill"
+              [class.live-off]="!autoSync"
+              (click)="autoSync = !autoSync">
+              <span class="live-dot"></span>
+              <span>{{ autoSync ? t('LIVE • 3s', 'ផ្ទាល់ • ៣វិ') : t('PAUSED', 'ផ្អាក') }}</span>
+              @if (lastSyncedAt) {
+                <span class="live-time">{{ lastSyncedAt }}</span>
+              }
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="node-picker">
+          <select [(ngModel)]="selectedHospitalId" (change)="onHospitalChange()">
+            <option value="ALL">{{ t('All Hospitals', 'គ្រប់មន្ទីរពេទ្យ') }}</option>
+            @for (h of overview?.hospitals ?? []; track h.id) {
+              <option [value]="h.id">{{ hospLabel(h.name) }}</option>
+            }
+          </select>
+        </div>
+
+        <!-- Mobile-style Segmented Bilingual Toggle -->
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" [class.lang-active]="lang === 'en'" (click)="setLang('en')">EN</button>
+          <button type="button" [class.lang-active]="lang === 'km'" (click)="setLang('km')">ខ្មែរ</button>
+        </div>
+
+        <button type="button" class="btn-outline-sm" (click)="intakeOpen = true">
+          + {{ t('Walk-In', 'ចុះឈ្មោះផ្ទាល់') }}
+        </button>
+        <button type="button" class="btn-primary-sm" (click)="loadOverview()" [disabled]="loading">
+          {{ loading ? '...' : t('Sync', 'ធ្វើបច្ចុប្បន្នភាព') }}
+        </button>
+      </div>
+    </header>
+
+    @if (errorMsg) {
+      <div class="alert-error">{{ errorMsg }}</div>
+    }
+    @if (toastMsg) {
+      <div class="toast">{{ toastMsg }}</div>
+    }
+
+    <main class="main-content">
+      <!-- ===============================================================
+           TAB 1: EXECUTIVE DASHBOARD, MEMBER LOGOS & CHARTS
+           =============================================================== -->
+      @if (activeTab === 'overview') {
+        <!-- 4 Crisp Production KPI Cards -->
+        <section class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-label">{{ t('Cleared Patient Visits', 'ចំនួនអ្នកជំងឺសរុប') }}</span>
+              <span class="kpi-trend green">+18.4%</span>
+            </div>
+            <div class="kpi-val">{{ (chartDatasetMode === 'national' ? 12480 : (overview?.stats?.totalAppointments ?? 0)) | number }}</div>
+            <div class="kpi-sub">{{ t('Settled across network', 'ទិន្នន័យឆ្លងប្រព័ន្ធ') }}</div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-label">{{ t('Cross-Hospital Transfers', 'ការផ្ទេរឆ្លងមន្ទីរពេទ្យ') }}</span>
+              <span class="kpi-trend blue">{{ t('~15 min', '~១៥ នាទី') }}</span>
+            </div>
+            <div class="kpi-val">{{ overview?.referrals?.length ?? 0 }}</div>
+            <div class="kpi-sub">{{ overview?.stats?.activeQueue ?? 0 }} {{ t('active queue tickets', 'លេខរង់ចាំផ្ទាល់') }}</div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-label">{{ t('NSSF & IDPoor Cleared', 'ទូទាត់ ប.ស.ស.') }}</span>
+              <span class="kpi-trend green">{{ t('0 KHR Fee', '០ រៀល') }}</span>
+            </div>
+            <div class="kpi-val">43.7%</div>
+            <div class="kpi-sub">{{ overview?.stats?.nssfCovered ?? 0 }} {{ t('active free passes', 'សេវាឥតគិតថ្លៃ') }}</div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-label">{{ t('Privacy Protection', 'សុវត្ថិភាពទិន្នន័យ') }}</span>
+              <span class="kpi-trend amber">{{ securityStats.blocked }} {{ t('Blocked', 'រាំងខ្ទប់') }}</span>
+            </div>
+            <div class="kpi-val">100%</div>
+            <div class="kpi-sub">{{ t('QR & Biometric Consent', 'អនុញ្ញាតតាម QR / ម្រាមដៃ') }}</div>
+          </div>
+        </section>
+
+        <!-- Bakong-Style Participating Hospital Nodes with Brand Logos -->
+        <section class="card" style="margin-bottom: 18px;">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">{{ t('Connected Participant Hospitals', 'មន្ទីរពេទ្យសមាជិកតភ្ជាប់ប្រព័ន្ធ') }}</h2>
+            </div>
+            <button type="button" class="btn-outline-sm" (click)="activeTab = 'network'">
+              {{ t('Manage Members', 'គ្រប់គ្រងសមាជិក') }} →
+            </button>
+          </div>
+
+          <div class="member-rail">
+            @for (h of overview?.hospitals ?? []; track h.id) {
+              @let b = hospitalBrand(h.id + ' ' + h.name);
+              <div
+                class="member-chip-card"
+                [class.member-selected]="selectedHospitalId === h.id"
+                (click)="selectMemberNode(h)">
+                <div class="member-logo" [style.background]="b.color">
+                  @if (b.emblem === 'shield') {
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                      <path d="M12 3l7 3v5c0 5-3.2 8.7-7 10-3.8-1.3-7-5-7-10V6l7-3z" />
+                      <path d="M12 8v6M9 11h6" />
+                    </svg>
+                  } @else if (b.emblem === 'heart') {
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                      <path d="M12 21s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z" />
+                    </svg>
+                  } @else if (b.emblem === 'leaf') {
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                      <path d="M19 4C11 4 5 10 5 18c8 0 14-6 14-14z" />
+                    </svg>
+                  } @else {
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                      <rect x="4" y="5" width="16" height="15" rx="2" />
+                      <path d="M12 9v6M9 12h6" />
+                    </svg>
+                  }
+                </div>
+                <div class="member-meta">
+                  <div class="member-name">{{ hospLabel(h.name) }}</div>
+                  <div class="member-sub">
+                    <span>{{ h.code }}</span>
+                    <span>• {{ h.availableBeds }} {{ t('beds', 'គ្រែ') }}</span>
+                  </div>
+                </div>
+                <a
+                  class="member-open-btn"
+                  [href]="b.portalUrl"
+                  target="_blank"
+                  rel="noopener"
+                  (click)="$event.stopPropagation()"
+                  [title]="t('Open hospital desk', 'បើកគេហទំព័រមន្ទីរពេទ្យ')">
+                  ↗
+                </a>
+              </div>
+            }
+          </div>
+        </section>
+
+        <!-- Primary Charts Grid: Line Graph + Pie Chart -->
+        <section class="charts-grid-2">
+          <!-- Line Graph Card -->
+          <div class="card chart-card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">{{ t('Clearing Volume & Wait Time', 'ក្រាហ្វអ្នកជំងឺ និងពេលរង់ចាំ') }}</h2>
+              </div>
+              <div class="seg-ctrl">
+                <button [class.seg-on]="trendRange === '6m'" (click)="trendRange = '6m'">{{ t('6 Months', '៦ ខែ') }}</button>
+                <button [class.seg-on]="trendRange === '7d'" (click)="trendRange = '7d'">{{ t('7 Days', '៧ ថ្ងៃ') }}</button>
+              </div>
+            </div>
+
+            <div class="svg-chart-wrap">
+              <svg viewBox="0 0 540 220" class="line-svg" aria-label="Patient Visits Line Chart">
+                <defs>
+                  <linearGradient id="emeraldFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#10b981" stop-opacity="0.22" />
+                    <stop offset="100%" stop-color="#10b981" stop-opacity="0.01" />
+                  </linearGradient>
+                </defs>
+
+                <line x1="42" y1="24" x2="516" y2="24" class="grid-line" />
+                <line x1="42" y1="79" x2="516" y2="79" class="grid-line" />
+                <line x1="42" y1="134" x2="516" y2="134" class="grid-line" />
+                <line x1="42" y1="189" x2="516" y2="189" class="grid-axis" />
+
+                <path [attr.d]="digitalAreaPath" fill="url(#emeraldFill)" />
+                <path [attr.d]="digitalLinePath" fill="none" stroke="#10b981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+                <path [attr.d]="waitLinePath" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-dasharray="6 4" stroke-linecap="round" />
+
+                @for (pt of trendPoints; track pt.labelEn; let idx = $index) {
+                  <g (mouseenter)="hoveredPointIndex = idx" (mouseleave)="hoveredPointIndex = null" class="chart-pt">
+                    <line [attr.x1]="pt.x" y1="24" [attr.x2]="pt.x" y2="189"
+                          class="hover-guide" [class.guide-show]="hoveredPointIndex === idx" />
+                    <circle [attr.cx]="pt.x" [attr.cy]="pt.yDigital"
+                            [attr.r]="hoveredPointIndex === idx ? 6.5 : 4.5"
+                            fill="#ffffff" stroke="#10b981" stroke-width="2.5" />
+                    <circle [attr.cx]="pt.x" [attr.cy]="pt.yWait"
+                            [attr.r]="hoveredPointIndex === idx ? 5.5 : 3.5"
+                            fill="#ffffff" stroke="#f59e0b" stroke-width="2" />
+                    <text [attr.x]="pt.x" y="208" text-anchor="middle" class="axis-lbl">
+                      {{ t(pt.labelEn, pt.labelKm) }}
+                    </text>
+                  </g>
+                }
+              </svg>
+
+              @if (hoveredPointIndex !== null && trendPoints[hoveredPointIndex]; as activePt) {
+                <div class="chart-tooltip">
+                  <strong>{{ t(activePt.labelEn, activePt.labelKm) }}</strong>
+                  <span>• {{ t('Visits', 'អ្នកជំងឺ') }}: <b>{{ activePt.digital | number }}</b></span>
+                  <span>• {{ t('Wait', 'រង់ចាំ') }}: <b>{{ activePt.waitMin }} {{ t('min', 'នាទី') }}</b></span>
+                </div>
+              }
+            </div>
+
+            <div class="chart-legend-row">
+              <div class="leg-item">
+                <span class="leg-dot" style="background: #10b981;"></span>
+                <span>{{ t('Digital Queue Visits', 'ចំនួនអ្នកកក់តាមប្រព័ន្ធ') }}</span>
+              </div>
+              <div class="leg-item">
+                <span class="leg-dot" style="background: #f59e0b;"></span>
+                <span>{{ t('Wait Time (145m → 15m)', 'ពេលរង់ចាំ (១៤៥នាទី → ១៥នាទី)') }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pie / Donut Chart Card: Patient Conditions -->
+          <div class="card chart-card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">{{ t('Patient Conditions', 'ប្រភេទជំងឺ និងអាការៈ') }}</h2>
+              </div>
+              <div class="seg-ctrl">
+                <button [class.seg-on]="chartDatasetMode === 'national'" (click)="chartDatasetMode = 'national'">{{ t('National', 'បណ្តាញជាតិ') }}</button>
+                <button [class.seg-on]="chartDatasetMode === 'live'" (click)="chartDatasetMode = 'live'">{{ t('Current Queue', 'ជួរបច្ចុប្បន្ន') }}</button>
+              </div>
+            </div>
+
+            <div class="pie-layout">
+              <div class="pie-svg-box">
+                <svg viewBox="0 0 180 180" class="pie-svg" aria-label="Patient Conditions Pie Chart">
+                  <circle cx="90" cy="90" r="64" fill="none" stroke="#f1f5f9" stroke-width="24" />
+                  <g transform="rotate(-90 90 90)">
+                    @for (seg of pieSegments; track seg.labelEn; let i = $index) {
+                      <circle
+                        cx="90"
+                        cy="90"
+                        r="64"
+                        fill="none"
+                        [attr.stroke]="seg.color"
+                        [attr.stroke-width]="hoveredSliceIndex === i ? 29 : 24"
+                        [attr.stroke-dasharray]="seg.dashArray"
+                        [attr.stroke-dashoffset]="seg.dashOffset"
+                        class="pie-slice"
+                        (mouseenter)="hoveredSliceIndex = i"
+                        (mouseleave)="hoveredSliceIndex = null" />
+                    }
+                  </g>
+                </svg>
+                <div class="pie-center">
+                  @if (hoveredSliceIndex !== null && pieSegments[hoveredSliceIndex]; as sel) {
+                    <div class="pie-pct">{{ sel.pct }}%</div>
+                    <div class="pie-cap">{{ sel.value | number }}</div>
+                  } @else {
+                    <div class="pie-pct">{{ pieTotalCases | number }}</div>
+                    <div class="pie-cap">{{ t('Cases', 'ករណី') }}</div>
+                  }
+                </div>
+              </div>
+
+              <div class="pie-legend">
+                @for (seg of pieSegments; track seg.labelEn; let i = $index) {
+                  <div
+                    class="pie-leg-row"
+                    [class.pie-leg-active]="hoveredSliceIndex === i"
+                    (mouseenter)="hoveredSliceIndex = i"
+                    (mouseleave)="hoveredSliceIndex = null">
+                    <span class="leg-dot" [style.background]="seg.color"></span>
+                    <span class="pie-leg-name">{{ t(seg.labelEn, seg.labelKm) }}</span>
+                    <strong class="pie-leg-val">{{ seg.pct }}%</strong>
+                    <span class="pie-leg-cnt">({{ seg.value | number }})</span>
+                  </div>
+                }
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Secondary Analytics Grid: Provincial Bar Chart + Strategic Progress -->
+        <section class="charts-grid-2">
+          <!-- Provincial Patients Bar Chart (MEF Open Data) -->
+          <div class="card chart-card">
+            <div class="card-head">
+              <h2 class="card-title">{{ t('Patients by Province', 'ចំនួនអ្នកជំងឺតាមខេត្ត') }}</h2>
+              <span class="chip-muted">data.mef.gov.kh</span>
+            </div>
+
+            <div class="bar-list">
+              @for (p of provinceBars; track p.nameEn) {
+                <div class="bar-item">
+                  <div class="bar-meta">
+                    <span class="bar-name">{{ t(p.nameEn, p.nameKm) }}</span>
+                    <span class="bar-nums">
+                      <strong>{{ p.patients | number }}</strong>
+                      <span class="muted"> • {{ p.referrals | number }} {{ t('ref', 'បញ្ជូន') }}</span>
+                    </span>
+                  </div>
+                  <div class="bar-track">
+                    <div class="bar-fill" [style.width.%]="p.pct"></div>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+
+          <!-- Strategic Targets & Live Advisory -->
+          <div class="card chart-card">
+            <div class="card-head">
+              <h2 class="card-title">{{ t('MoH 2025–2034 Targets', 'គោលដៅយុទ្ធសាស្ត្រ ២០២៥–២០៣៤') }}</h2>
+              <span class="chip-green">UHC 2035</span>
+            </div>
+
+            <div class="target-list">
+              <div class="target-item">
+                <div class="bar-meta">
+                  <span>{{ t('NSSF & IDPoor Coverage', 'ការគ្របដណ្តប់ ប.ស.ស. និងបណ្ណក្រីក្រ') }}</span>
+                  <strong>43.7% → 80%</strong>
+                </div>
+                <div class="bar-track"><div class="bar-fill green" style="width: 55%;"></div></div>
+              </div>
+
+              <div class="target-item">
+                <div class="bar-meta">
+                  <span>{{ t('3-Tier Digital Referrals', 'ការបញ្ជូនអ្នកជំងឺ ៣ កម្រិត') }}</span>
+                  <strong>{{ tierSummary.tier1 + tierSummary.tier2 }}/{{ overview?.hospitals?.length ?? 6 }} {{ t('Nodes', 'មន្ទីរពេទ្យ') }}</strong>
+                </div>
+                <div class="bar-track"><div class="bar-fill blue" style="width: 78%;"></div></div>
+              </div>
+
+              <div class="target-item">
+                <div class="bar-meta">
+                  <span>{{ t('Chronic Care Follow-Up', 'តាមដានជំងឺរ៉ាំរ៉ៃ (Care Circle)') }}</span>
+                  <strong>68%</strong>
+                </div>
+                <div class="bar-track"><div class="bar-fill purple" style="width: 68%;"></div></div>
+              </div>
+
+              <div class="target-item">
+                <div class="bar-meta">
+                  <span>{{ t('DHIS2 Single-Entry Sync', 'បញ្ចូលទិន្នន័យម្តង ប្រើបានច្រើនដង') }}</span>
+                  <strong>100%</strong>
+                </div>
+                <div class="bar-track"><div class="bar-fill green" style="width: 100%;"></div></div>
+              </div>
+            </div>
+
+            @if (overview?.nationalOpenData; as od) {
+              <div class="env-strip">
+                <span>🌤 {{ od.environment.tempC }}°C</span>
+                <span>• PM2.5: {{ od.environment.pm25 }}</span>
+                <span>• 1 USD = {{ od.exchangeRate.rate | number }} KHR</span>
+              </div>
+            }
+          </div>
+        </section>
+      }
+
+      <!-- ===============================================================
+           TAB 2: PATIENT QUEUE & VISITS
+           =============================================================== -->
+      @if (activeTab === 'appointments') {
+        <section class="card">
+          <div class="toolbar">
+            <input
+              type="text"
+              class="search-input"
+              [(ngModel)]="apptSearch"
+              [placeholder]="t('Search patient, doctor, or #queue...', 'ស្វែងរកអ្នកជំងឺ គ្រូពេទ្យ ឬលេខរង់ចាំ...')" />
+
+            <div class="filter-pills">
+              @for (s of ['ALL', 'Confirmed', 'Doctor Updated', 'Completed', 'Cancelled']; track s) {
+                <button [class.pill-active]="statusFilter === s" (click)="statusFilter = s">
+                  {{ statusText(s) }}
+                </button>
+              }
+            </div>
+
+            <div class="toolbar-actions">
+              <button type="button" class="btn-primary-sm" (click)="callNextPatient()">
+                ▶ {{ t('Call Next', 'ហៅបន្ទាប់') }}
+              </button>
+              <button type="button" class="btn-outline-sm" (click)="exportCsv()">
+                ↓ CSV
+              </button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>{{ t('Queue', 'លេខ') }}</th>
+                  <th>{{ t('Patient', 'អ្នកជំងឺ') }}</th>
+                  <th>{{ t('Hospital & Doctor', 'មន្ទីរពេទ្យ និងគ្រូពេទ្យ') }}</th>
+                  <th>{{ t('Schedule', 'ថ្ងៃម៉ោង') }}</th>
+                  <th>{{ t('Coverage', 'ការបង់ប្រាក់') }}</th>
+                  <th>{{ t('Status', 'ស្ថានភាព') }}</th>
+                  <th>{{ t('Actions', 'សកម្មភាព') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (a of filteredAppointments; track a.id) {
+                  <tr>
+                    <td>
+                      <span class="queue-badge">{{ a.queueNumber }}</span>
+                      @if (a.checkedIn) {
+                        <div class="mini-tag green">{{ t('Checked In', 'បានស្កេន') }}</div>
+                      }
+                    </td>
+                    <td>
+                      <strong>{{ a.memberName }}</strong>
+                      <div class="muted">{{ a.person }}</div>
+                    </td>
+                    <td>
+                      @let hb = hospitalBrand(a.hospitalId + ' ' + a.hospital);
+                      <div class="inline-hosp">
+                        <span class="mini-logo" [style.background]="hb.color">{{ hb.initials }}</span>
+                        <div>
+                          <strong>{{ hospLabel(a.hospital) }}</strong>
+                          <div class="muted">{{ a.doctor }}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <div>{{ a.dateLabel }}</div>
+                      <div class="muted">{{ a.time }}</div>
+                    </td>
+                    <td>
+                      <span [class]="a.nssfFree ? 'badge-green' : 'badge-amber'">{{ a.feeText }}</span>
+                    </td>
+                    <td>
+                      <span class="status-tag" [attr.data-status]="a.status">{{ statusText(a.status) }}</span>
+                    </td>
+                    <td>
+                      <div class="action-btns">
+                        <button class="btn-xs" [class.btn-green]="!a.checkedIn" [class.btn-outline]="a.checkedIn" (click)="toggleCheckIn(a)">
+                          {{ a.checkedIn ? t('Clear', 'ដកចេញ') : t('Check In', 'ស្កេនចូល') }}
+                        </button>
+                        <button class="btn-xs btn-blue" (click)="openReschedule(a)">{{ t('Edit', 'កែ') }}</button>
+                        <button class="btn-xs btn-slate" (click)="setStatus(a, 'Completed')">{{ t('Done', 'រួច') }}</button>
+                        <button class="btn-xs btn-outline" (click)="openPatientEhr(a)">EHR</button>
+                        <button class="btn-xs btn-outline" (click)="openChat(a)">{{ t('Chat', 'សារ') }}</button>
+                      </div>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="7" class="empty-cell">{{ t('No appointments found.', 'មិនមានទិន្នន័យណាត់ជួបទេ។') }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          @if ((overview?.refills?.length ?? 0) > 0) {
+            <div class="refill-strip">
+              <strong>{{ t('Pending Refills', 'សំណើបើកថ្នាំបន្ត') }} ({{ overview!.refills.length }})</strong>
+              <div class="refill-items">
+                @for (r of overview!.refills; track r.id) {
+                  <div class="refill-chip">
+                    <span>{{ r.name }} ({{ r.dose }})</span>
+                    <button class="btn-xs btn-green" (click)="dispenseRefill(r.id, r.name)">
+                      {{ t('Dispense', 'ផ្តល់ថ្នាំ') }}
+                    </button>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        </section>
+      }
+
+      <!-- ===============================================================
+           TAB 3: BAKONG-STYLE INTER-HOSPITAL CLEARING BRIDGE
+           =============================================================== -->
+      @if (activeTab === 'cooperation') {
+        <!-- Visual Transfer Bridge (Hospital A -> CamHealth Hub -> Hospital B) -->
+        <section class="card" style="margin-bottom: 16px;">
+          <div class="card-head">
+            <h2 class="card-title">{{ t('Inter-Hospital Clearing Bridge', 'ស្ពានផ្ទេរអ្នកជំងឺ និងទិន្នន័យឆ្លងមន្ទីរពេទ្យ') }}</h2>
+            <span class="chip-green">{{ t('Bakong-Style Clearing', 'គំរូដូចប្រព័ន្ធបាគង') }}</span>
+          </div>
+
+          @let fromB = hospitalBrand((transferFromHospital?.id ?? '') + ' ' + (transferFromHospital?.name ?? ''));
+          @let toB = hospitalBrand((transferToHospital?.id ?? '') + ' ' + (transferToHospital?.name ?? ''));
+          <div class="transfer-bridge">
+            <div class="bridge-node">
+              <div class="bridge-logo" [style.background]="fromB.color">{{ fromB.initials }}</div>
+              <div>
+                <div class="bridge-tag">{{ t('Sending Hospital', 'មន្ទីរពេទ្យផ្ញើ') }}</div>
+                <div class="bridge-name">{{ hospLabel(transferFromHospital?.name || 'Tonle Basak Clinic') }}</div>
+              </div>
+            </div>
+
+            <div class="bridge-wire">
+              <div class="wire-line"></div>
+              <div class="hub-badge">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 2L3 7v2h18V7l-9-5z" />
+                  <path d="M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18" />
+                </svg>
+                <span>CamHealth Hub</span>
+              </div>
+              <div class="wire-arrow">→</div>
+            </div>
+
+            <div class="bridge-node">
+              <div class="bridge-logo" [style.background]="toB.color">{{ toB.initials }}</div>
+              <div>
+                <div class="bridge-tag">{{ t('Receiving Hospital', 'មន្ទីរពេទ្យទទួល') }}</div>
+                <div class="bridge-name">{{ hospLabel(transferToHospital?.name || '7 Makara Hospital') }}</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="split-layout">
+          <div class="split-main">
+            <div class="card">
+              <div class="card-head">
+                <h2 class="card-title">{{ t('Cleared Patient Transfers', 'បញ្ជីផ្ទេរអ្នកជំងឺ') }} ({{ overview?.referrals?.length ?? 0 }})</h2>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>{{ t('Patient', 'អ្នកជំងឺ') }}</th>
+                      <th>{{ t('Clearing Route', 'ផ្លូវផ្ទេរ') }}</th>
+                      <th>{{ t('Urgency', 'ភាពបន្ទាន់') }}</th>
+                      <th>{{ t('Status', 'ស្ថានភាព') }}</th>
+                      <th>{{ t('Action', 'សកម្មភាព') }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (ref of overview?.referrals ?? []; track ref.id) {
+                      @let fb = hospitalBrand(ref.fromHospitalId + ' ' + ref.fromHospitalName);
+                      @let tb = hospitalBrand(ref.toHospitalId + ' ' + ref.toHospitalName);
+                      <tr>
+                        <td>
+                          <strong>{{ ref.memberName }}</strong>
+                          <div class="muted">{{ ref.healthId }}</div>
+                        </td>
+                        <td>
+                          <div class="route-logos">
+                            <span class="mini-logo" [style.background]="fb.color">{{ fb.initials }}</span>
+                            <span>{{ hospLabel(ref.fromHospitalName) }}</span>
+                            <span class="muted">→</span>
+                            <span class="mini-logo" [style.background]="tb.color">{{ tb.initials }}</span>
+                            <strong>{{ hospLabel(ref.toHospitalName) }}</strong>
+                          </div>
+                        </td>
+                        <td>
+                          <span [class]="ref.urgency === 'Emergency' ? 'badge-red' : ref.urgency === 'Urgent' ? 'badge-amber' : 'badge-green'">
+                            {{ ref.urgency }}
+                          </span>
+                          <div class="muted">{{ ref.specialty }}</div>
+                        </td>
+                        <td>
+                          <span class="status-tag" [attr.data-status]="ref.status === 'Accepted' ? 'Confirmed' : ref.status === 'Declined' ? 'Cancelled' : 'Doctor Updated'">
+                            {{ statusText(ref.status) }}
+                          </span>
+                        </td>
+                        <td>
+                          <div class="action-btns">
+                            @if (ref.status === 'Pending') {
+                              <button class="btn-xs btn-green" (click)="respondReferral(ref, 'Accepted')">{{ t('Accept', 'ទទួល') }}</button>
+                              <button class="btn-xs btn-slate" (click)="respondReferral(ref, 'Declined')">{{ t('Decline', 'បដិសេធ') }}</button>
+                            } @else if (ref.status === 'Accepted') {
+                              <button class="btn-xs btn-blue" (click)="respondReferral(ref, 'Completed')">{{ t('Complete', 'បញ្ចប់') }}</button>
+                            }
+                          </div>
+                        </td>
+                      </tr>
+                    } @empty {
+                      <tr><td colspan="5" class="empty-cell">{{ t('No transfers yet.', 'មិនទាន់មានការផ្ទេរទេ។') }}</td></tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h2 class="card-title">{{ t('Live ER Beds & Wait Times', 'គ្រែសង្គ្រោះបន្ទាន់ និងពេលរង់ចាំ') }}</h2>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>{{ t('Hospital', 'មន្ទីរពេទ្យ') }}</th>
+                      <th>{{ t('Status', 'ស្ថានភាព') }}</th>
+                      <th>{{ t('Beds', 'គ្រែទំនេរ') }}</th>
+                      <th>{{ t('Wait', 'រង់ចាំ') }}</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (h of overview?.hospitals ?? []; track h.id) {
+                      <tr>
+                        <td><strong>{{ hospLabel(h.name) }}</strong><div class="muted">{{ h.code }}</div></td>
+                        <td>
+                          <select [(ngModel)]="h.referralStatus" class="compact-input">
+                            <option value="OPEN">OPEN</option>
+                            <option value="BUSY">BUSY</option>
+                            <option value="ER_ONLY">ER_ONLY</option>
+                          </select>
+                        </td>
+                        <td><input type="number" [(ngModel)]="h.availableBeds" class="compact-input w-64" /></td>
+                        <td><input type="text" [(ngModel)]="h.waitTime" class="compact-input w-96" /></td>
+                        <td><button class="btn-xs btn-green" (click)="saveCapacity(h)">{{ t('Save', 'រក្សាទុក') }}</button></td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="split-side">
+            <div class="card form-card">
+              <h2 class="card-title">+ {{ t('New Transfer', 'បញ្ជូនអ្នកជំងឺថ្មី') }}</h2>
+              <label>{{ t('Patient', 'អ្នកជំងឺ') }}</label>
+              <select [(ngModel)]="refMemberId">
+                <option value="sokha">MAO Socheata (PERSON-0001)</option>
+                <option value="mother">PICH Sreyneang (PERSON-0116)</option>
+                <option value="child">MAO Raksmey (PERSON-0038)</option>
+                <option value="person-0140">KEO Vichet (PERSON-0140)</option>
+              </select>
+
+              <label>{{ t('From Hospital', 'ពីមន្ទីរពេទ្យ') }}</label>
+              <select [(ngModel)]="refFromHospitalId">
+                @for (h of overview?.hospitals ?? []; track h.id) {
+                  <option [value]="h.id">{{ hospLabel(h.name) }}</option>
+                }
+              </select>
+
+              <label>{{ t('To Hospital', 'ទៅមន្ទីរពេទ្យ') }}</label>
+              <select [(ngModel)]="refToHospitalId">
+                @for (h of overview?.hospitals ?? []; track h.id) {
+                  <option [value]="h.id">{{ hospLabel(h.name) }} ({{ h.availableBeds }} {{ t('beds', 'គ្រែ') }})</option>
+                }
+              </select>
+
+              <div class="inline-2">
+                <select [(ngModel)]="refUrgency">
+                  <option value="Routine">Routine</option>
+                  <option value="Urgent">Urgent</option>
+                  <option value="Emergency">Emergency</option>
+                </select>
+                <input [(ngModel)]="refSpecialty" [placeholder]="t('Specialty', 'ផ្នែកឯកទេស')" />
+              </div>
+
+              <textarea [(ngModel)]="refReason" rows="2" [placeholder]="t('Transfer note...', 'មូលហេតុផ្ទេរ...')"></textarea>
+              <button class="btn-primary-full" (click)="submitReferral()">{{ t('Transfer via Hub', 'បញ្ជូនតាមមជ្ឈមណ្ឌល') }}</button>
+            </div>
+          </div>
+        </section>
+      }
+
+      <!-- ===============================================================
+           TAB 4: CITIZEN HEALTH RECORDS & CLEAN COMPOSER
+           =============================================================== -->
+      @if (activeTab === 'ehr') {
+        <section class="card" style="margin-bottom: 16px;">
+          <div class="search-bar">
+            <input
+              type="text"
+              [(ngModel)]="lookupQuery"
+              [placeholder]="t('Search Citizen Health ID (e.g. PERSON-0001)', 'ស្វែងរកលេខសុខភាព (ឧ. PERSON-0001)')"
+              (keyup.enter)="lookupCitizen()" />
+            <button class="btn-primary-sm" (click)="lookupCitizen()">{{ t('Lookup', 'ស្វែងរក') }}</button>
+            <button class="chip-btn" (click)="lookupCitizen('PERSON-0001')">MAO Socheata</button>
+            <button class="chip-btn" (click)="lookupCitizen('PERSON-0116')">PICH Sreyneang</button>
+            <button class="chip-btn" (click)="lookupCitizen('PERSON-0038')">MAO Raksmey</button>
+            <button class="chip-btn" (click)="lookupCitizen('PERSON-0140')">KEO Vichet</button>
+          </div>
+          @if (lookupError) {
+            <div class="alert-error" style="margin: 12px 0 0;">{{ lookupError }}</div>
+          }
+        </section>
+
+        @if (citizen) {
+          <section class="split-layout">
+            <div class="split-main">
+              <div class="card citizen-hero">
+                <div class="citizen-head">
+                  <div>
+                    <div class="citizen-name">{{ citizen.name }} • {{ citizen.khmer }}</div>
+                    <div class="muted">
+                      {{ citizen.healthId }} • {{ citizen.nationalId }} • {{ t('Blood', 'ក្រុមឈាម') }}: <strong class="red">{{ citizen.blood }}</strong>
+                    </div>
+                  </div>
+                  <span class="badge-green">{{ citizen.coverage }}</span>
+                </div>
+
+                @if (citizenCoverage; as cov) {
+                  <div class="chip-row">
+                    <span [class]="cov.nssfEligible ? 'badge-green' : 'badge-amber'">
+                      NSSF: {{ cov.nssfEligible ? t('Eligible', 'មានសិទ្ធិ') : 'Check' }}
+                    </span>
+                    <span [class]="cov.idPoorEligible ? 'badge-green' : 'badge-amber'">
+                      IDPoor: {{ cov.idPoorEligible ? t('Eligible', 'មានសិទ្ធិ') : 'No' }}
+                    </span>
+                    @for (vh of citizen.visitedHospitals ?? []; track vh) {
+                      <span class="hosp-chip">{{ hospLabel(vh) }}</span>
+                    }
+                  </div>
+                }
+
+                @if (citizen.alerts.length > 0) {
+                  <div class="alert-strip">
+                    @for (al of citizen.alerts; track al.title) {
+                      <span>⚠ <strong>{{ al.title }}:</strong> {{ al.detail }}</span>
+                    }
+                  </div>
+                }
+              </div>
+
+              <div class="card">
+                <div class="subtab-bar">
+                  <button [class.subtab-on]="ehrViewTab === 'timeline'" (click)="ehrViewTab = 'timeline'">
+                    {{ t('Visits & Timeline', 'ប្រវត្តិពិនិត្យ') }} ({{ citizen.records.length }})
+                  </button>
+                  <button [class.subtab-on]="ehrViewTab === 'labs'" (click)="ehrViewTab = 'labs'">
+                    {{ t('Lab Results', 'លទ្ធផលឈាម') }} ({{ citizen.labs.length }})
+                  </button>
+                  <button [class.subtab-on]="ehrViewTab === 'meds'" (click)="ehrViewTab = 'meds'">
+                    {{ t('Prescriptions', 'វេជ្ជបញ្ជា') }} ({{ citizen.meds.length }})
+                  </button>
+                </div>
+
+                @if (ehrViewTab === 'timeline') {
+                  <div class="list-stack">
+                    @for (rec of citizen.records; track rec.id) {
+                      <div class="list-item">
+                        <div class="row-top">
+                          <strong>{{ rec.title }}</strong>
+                          <span class="muted">{{ rec.date }}</span>
+                        </div>
+                        <div class="muted">{{ rec.doctor }} • {{ hospLabel(rec.hospital) }}</div>
+                        <div style="margin-top: 4px;">{{ rec.note }}</div>
+                      </div>
+                    } @empty {
+                      <div class="empty-cell">{{ t('No clinical records.', 'មិនមានកំណត់ត្រាទេ។') }}</div>
+                    }
+                  </div>
+                }
+
+                @if (ehrViewTab === 'labs') {
+                  <div class="list-stack">
+                    @for (lab of citizen.labs; track lab.id) {
+                      <div class="list-item row-top">
+                        <div>
+                          <strong>{{ lab.name }}</strong>
+                          <div class="muted">{{ lab.date }} • {{ hospLabel(lab.hospital) }}</div>
+                        </div>
+                        <div class="inline-badge">
+                          <strong>{{ lab.result }}</strong>
+                          <span [class]="lab.status === 'Normal' ? 'badge-green' : 'badge-red'">{{ lab.status }}</span>
+                        </div>
+                      </div>
+                    } @empty {
+                      <div class="empty-cell">{{ t('No lab reports.', 'មិនមានលទ្ធផលពិនិត្យទេ។') }}</div>
+                    }
+                  </div>
+                }
+
+                @if (ehrViewTab === 'meds') {
+                  <div class="list-stack">
+                    @for (med of citizen.meds; track med.id) {
+                      <div class="list-item row-top">
+                        <div>
+                          <strong>{{ med.name }}</strong> ({{ med.dose }})
+                          <div class="muted">{{ med.schedule }} • {{ hospLabel(med.hospital || '') }}</div>
+                        </div>
+                        <span class="badge-green">{{ med.refills }} {{ t('refills', 'ដងទៀត') }}</span>
+                      </div>
+                    } @empty {
+                      <div class="empty-cell">{{ t('No active prescriptions.', 'មិនមានវេជ្ជបញ្ជាទេ។') }}</div>
+                    }
+                  </div>
+                }
+              </div>
+            </div>
+
+            <div class="split-side">
+              <div class="card form-card">
+                <div class="subtab-bar compact">
+                  <button [class.subtab-on]="ehrComposerTab === 'record'" (click)="ehrComposerTab = 'record'">+ {{ t('Note', 'កំណត់ត្រា') }}</button>
+                  <button [class.subtab-on]="ehrComposerTab === 'lab'" (click)="ehrComposerTab = 'lab'">+ {{ t('Lab', 'តេស្តឈាម') }}</button>
+                  <button [class.subtab-on]="ehrComposerTab === 'rx'" (click)="ehrComposerTab = 'rx'">+ {{ t('Rx', 'វេជ្ជបញ្ជា') }}</button>
+                </div>
+
+                @if (ehrComposerTab === 'record') {
+                  <label>{{ t('Diagnosis / Title', 'រោគវិនិច្ឆ័យ') }}</label>
+                  <input [(ngModel)]="recTitle" [placeholder]="t('e.g., Diabetes Follow-up', 'ឧ. តាមដានជំងឺទឹកនោមផ្អែម')" />
+                  <label>{{ t('Doctor', 'គ្រូពេទ្យ') }}</label>
+                  <input [(ngModel)]="recDoctor" />
+                  <label>{{ t('Clinical Note', 'កំណត់ចំណាំ') }}</label>
+                  <textarea [(ngModel)]="recNote" rows="3" [placeholder]="t('Clinical note...', 'សរសេរកំណត់ចំណាំ...')"></textarea>
+                  <button class="btn-primary-full" (click)="submitRecord()">{{ t('Save Record', 'រក្សាទុក') }}</button>
+                }
+
+                @if (ehrComposerTab === 'lab') {
+                  <label>{{ t('Test Name', 'ឈ្មោះតេស្ត') }}</label>
+                  <input [(ngModel)]="labName" [placeholder]="t('e.g., Fasting Glucose', 'ឧ. ជាតិស្ករក្នុងឈាម')" />
+                  <label>{{ t('Result & Status', 'លទ្ធផល') }}</label>
+                  <div class="inline-2">
+                    <input [(ngModel)]="labResult" placeholder="118 mg/dL" />
+                    <select [(ngModel)]="labStatus">
+                      <option value="Normal">Normal</option>
+                      <option value="High">High</option>
+                    </select>
+                  </div>
+                  <button class="btn-primary-full" (click)="submitLab()">{{ t('Publish Lab', 'បញ្ចូលលទ្ធផល') }}</button>
+                }
+
+                @if (ehrComposerTab === 'rx') {
+                  <label>{{ t('Medicine', 'ឈ្មោះថ្នាំ') }}</label>
+                  <input [(ngModel)]="rxName" [placeholder]="t('e.g., Metformin 500mg', 'ឧ. Metformin 500mg')" />
+                  <div class="inline-2">
+                    <input [(ngModel)]="rxDose" [placeholder]="t('Dose', 'កម្រិត')" />
+                    <input [(ngModel)]="rxRefills" [placeholder]="t('Refills', 'ចំនួនដង')" />
+                  </div>
+                  <label>{{ t('Schedule', 'ពេលលេប') }}</label>
+                  <input [(ngModel)]="rxSchedule" />
+                  <button class="btn-primary-full" (click)="submitPrescription()">{{ t('Issue Rx', 'ចេញវេជ្ជបញ្ជា') }}</button>
+                }
+              </div>
+            </div>
+          </section>
+        }
+      }
+
+      <!-- ===============================================================
+           TAB 5: PARTICIPATING MEMBER HOSPITALS (BAKONG MEMBER PORTALS)
+           =============================================================== -->
+      @if (activeTab === 'network') {
+        <!-- Visual Member Bank/Hospital Directory Cards -->
+        <section class="member-grid">
+          @for (h of overview?.hospitals ?? []; track h.id) {
+            @let b = hospitalBrand(h.id + ' ' + h.name);
+            <div class="card member-card">
+              <div class="member-card-top">
+                <div class="member-logo lg" [style.background]="b.color">
+                  @if (b.emblem === 'shield') {
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                      <path d="M12 3l7 3v5c0 5-3.2 8.7-7 10-3.8-1.3-7-5-7-10V6l7-3z" />
+                      <path d="M12 8v6M9 11h6" />
+                    </svg>
+                  } @else if (b.emblem === 'heart') {
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                      <path d="M12 21s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z" />
+                    </svg>
+                  } @else if (b.emblem === 'leaf') {
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                      <path d="M19 4C11 4 5 10 5 18c8 0 14-6 14-14z" />
+                    </svg>
+                  } @else {
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                      <rect x="4" y="5" width="16" height="15" rx="2" />
+                      <path d="M12 9v6M9 12h6" />
+                    </svg>
+                  }
+                </div>
+                <span class="chip-green">ONLINE</span>
+              </div>
+
+              <h3 class="member-card-title">{{ hospLabel(h.name) }}</h3>
+              <div class="muted">{{ h.code }} • {{ h.badge || h.category }}</div>
+
+              <div class="member-stats">
+                <div>
+                  <span class="muted">{{ t('Beds', 'គ្រែទំនេរ') }}</span>
+                  <strong>{{ h.availableBeds }}</strong>
+                </div>
+                <div>
+                  <span class="muted">{{ t('Wait', 'រង់ចាំ') }}</span>
+                  <strong>{{ h.waitTime }}</strong>
+                </div>
+                <div>
+                  <span class="muted">{{ t('NSSF', 'ប.ស.ស.') }}</span>
+                  <strong>{{ h.nssfFree ? '0 KHR' : h.finalFee }}</strong>
+                </div>
+              </div>
+
+              <div class="member-card-actions">
+                <button type="button" class="btn-outline-sm" (click)="selectMemberNode(h); activeTab = 'overview'">
+                  {{ t('Inspect Node', 'មើលទិន្នន័យ') }}
+                </button>
+                <a class="btn-primary-sm link-btn" [href]="b.portalUrl" target="_blank" rel="noopener">
+                  {{ t('Member Desk', 'បើកគ្លីនិក') }} ↗
+                </a>
+              </div>
+            </div>
+          }
+        </section>
+
+        @if (overview?.socialProtection; as sp) {
+          <section class="charts-grid-2" style="margin-top: 16px;">
+            <div class="card">
+              <div class="card-head">
+                <h2 class="card-title">{{ t('NSSF & IDPoor Clearing', 'ការទូទាត់ ប.ស.ស. និងបណ្ណក្រីក្រ') }}</h2>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>{{ t('Scheme', 'ប្រភេទ') }}</th>
+                      <th>{{ t('ID / Amount', 'លេខសម្គាល់') }}</th>
+                      <th>{{ t('Status', 'ស្ថានភាព') }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (c of sp.idPoorCoverages.slice(0, 4); track c.id) {
+                      <tr>
+                        <td><strong>IDPoor</strong></td>
+                        <td>{{ c.household_id }}</td>
+                        <td><span class="badge-green">{{ c.status }}</span></td>
+                      </tr>
+                    }
+                    @for (p of sp.nssfPaymentStatuses.slice(0, 4); track p.id) {
+                      <tr>
+                        <td><strong>{{ p.program }}</strong></td>
+                        <td>{{ p.person_id }} • {{ p.amount }} {{ p.currency }}</td>
+                        <td><span class="badge-green">{{ p.status }}</span></td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h2 class="card-title">{{ t('MoH Facility Licenses', 'អាជ្ញាប័ណ្ណក្រសួងសុខាភិបាល') }}</h2>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>{{ t('Type', 'ប្រភេទ') }}</th>
+                      <th>{{ t('Holder', 'អ្នកកាន់') }}</th>
+                      <th>{{ t('License #', 'លេខអាជ្ញាប័ណ្ណ') }}</th>
+                      <th>{{ t('Status', 'ស្ថានភាព') }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (lic of sp.mohLicenses.slice(0, 8); track lic.id) {
+                      <tr>
+                        <td><strong>{{ lic.license_type }}</strong></td>
+                        <td>{{ lic.holder_id }}</td>
+                        <td>{{ lic.license_number }}</td>
+                        <td><span [class]="lic.status === 'ACTIVE' ? 'badge-green' : 'badge-amber'">{{ lic.status }}</span></td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        }
+      }
+
+      <!-- ===============================================================
+           TAB 6: VISUAL ZERO-TRUST PRIVACY & SECURITY
+           =============================================================== -->
+      @if (activeTab === 'security') {
+        <section class="card" style="margin-bottom: 16px;">
+          <div class="card-head">
+            <h2 class="card-title">{{ t('Patient Privacy & Consent Flow', 'ការការពារភាពឯកជនអ្នកជំងឺ') }}</h2>
+            <div class="action-btns">
+              <button class="btn-outline-sm" (click)="simulateUnauthorizedAccess()">
+                🛡 {{ t('Test Block Unauthorized', 'សាកល្បងរាំងខ្ទប់') }}
+              </button>
+              <button class="btn-primary-sm" (click)="revokeAllHospitalSessions()">
+                🔒 {{ t('Lock All Sessions', 'បិទសិទ្ធិទាំងអស់') }}
+              </button>
+            </div>
+          </div>
+
+          <div class="sec-flow">
+            <div class="sec-step">
+              <div class="sec-num">1</div>
+              <div class="sec-step-title">{{ t('Clinic Locked', 'គ្លីនិកត្រូវបានចាក់សោ') }}</div>
+              <div class="sec-step-sub">{{ t('Name, ID & Time only', 'ឃើញតែឈ្មោះ ID និងម៉ោង') }}</div>
+            </div>
+            <div class="sec-arrow">→</div>
+            <div class="sec-step highlight">
+              <div class="sec-num">2</div>
+              <div class="sec-step-title">{{ t('Patient Consent', 'ការអនុញ្ញាតពីអ្នកជំងឺ') }}</div>
+              <div class="sec-step-sub">{{ t('Fingerprint or QR + Bluetooth (<2m)', 'ម្រាមដៃ ឬ QR + Bluetooth (<២ម)') }}</div>
+            </div>
+            <div class="sec-arrow">→</div>
+            <div class="sec-step">
+              <div class="sec-num">3</div>
+              <div class="sec-step-title">{{ globalConsentTtlMin }} {{ t('Min Auto-Lock', 'នាទីចាក់សោវិញ') }}</div>
+              <div class="sec-step-sub">{{ t('Closes after visit', 'បិទដោយស្វ័យប្រវត្តិក្រោយពិនិត្យ') }}</div>
+            </div>
+            <div class="sec-arrow">→</div>
+            <div class="sec-step">
+              <div class="sec-num">4</div>
+              <div class="sec-step-title">{{ t('Shared History Log', 'កំណត់ត្រាតាមដានរួម') }}</div>
+              <div class="sec-step-sub">{{ t('MoH + Citizen App', 'ក្រសួង និងទូរស័ព្ទអ្នកជំងឺ') }}</div>
+            </div>
+          </div>
+
+          <div class="rbac-matrix">
+            <div class="rbac-role-chip">
+              <span class="badge-green">{{ t('Doctor', 'វេជ្ជបណ្ឌិត') }}</span>
+              <span>{{ t('History, Labs & Medicines', 'ប្រវត្តិជំងឺ តេស្តឈាម និងវេជ្ជបញ្ជា') }}</span>
+            </div>
+            <div class="rbac-role-chip">
+              <span class="badge-amber">{{ t('Nurse', 'គិលានុបដ្ឋាក') }}</span>
+              <span>{{ t('Queue & Allergies only', 'ជួររង់ចាំ និងអាឡែស៊ីប៉ុណ្ណោះ') }}</span>
+            </div>
+            <div class="rbac-role-chip">
+              <span class="chip-muted">{{ t('Pharmacist', 'ឱសថការី') }}</span>
+              <span>{{ t('Medicines & Refills only', 'វេជ្ជបញ្ជា និងបើកថ្នាំប៉ុណ្ណោះ') }}</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="charts-grid-2">
+          <div class="card chart-card">
+            <div class="card-head">
+              <h2 class="card-title">{{ t('Access Control Ratio', 'សមាមាត្រសុវត្ថិភាពចូលមើល') }}</h2>
+              <span class="chip-green">{{ globalConsentTtlMin }} {{ t('Min', 'នាទី') }}</span>
+            </div>
+
+            <div class="pie-layout">
+              <div class="pie-svg-box">
+                <svg viewBox="0 0 150 150" class="pie-svg">
+                  <circle cx="75" cy="75" r="52" fill="none" stroke="#f1f5f9" stroke-width="20" />
+                  <g transform="rotate(-90 75 75)">
+                    <circle cx="75" cy="75" r="52" fill="none" stroke="#10b981" stroke-width="20"
+                      [attr.stroke-dasharray]="securityStats.verifiedDash" stroke-dashoffset="0" />
+                    <circle cx="75" cy="75" r="52" fill="none" stroke="#ef4444" stroke-width="20"
+                      [attr.stroke-dasharray]="securityStats.blockedDash" [attr.stroke-dashoffset]="securityStats.blockedOffset" />
+                  </g>
+                </svg>
+                <div class="pie-center">
+                  <div class="pie-pct">{{ securityStats.blockRatePct }}%</div>
+                  <div class="pie-cap">{{ t('Safe', 'សុវត្ថិភាព') }}</div>
+                </div>
+              </div>
+
+              <div class="pie-legend">
+                <div class="pie-leg-row">
+                  <span class="leg-dot" style="background: #10b981;"></span>
+                  <span class="pie-leg-name">{{ t('Verified QR / Bio', 'អនុញ្ញាតត្រឹមត្រូវ') }}</span>
+                  <strong class="pie-leg-val">{{ securityStats.verified }}</strong>
+                </div>
+                <div class="pie-leg-row">
+                  <span class="leg-dot" style="background: #ef4444;"></span>
+                  <span class="pie-leg-name">{{ t('Blocked Breaches', 'រាំងខ្ទប់គ្មានសិទ្ធិ') }}</span>
+                  <strong class="pie-leg-val">{{ securityStats.blocked }}</strong>
+                </div>
+                <div class="pie-leg-row">
+                  <span class="leg-dot" style="background: #f59e0b;"></span>
+                  <span class="pie-leg-name">{{ t('MoH Revocations', 'ដកហូតសិទ្ធិ') }}</span>
+                  <strong class="pie-leg-val">{{ securityStats.revoked }}</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card chart-card">
+            <div class="card-head">
+              <h2 class="card-title">{{ t('Live Security Events', 'សកម្មភាពសុវត្ថិភាពផ្ទាល់') }}</h2>
+            </div>
+
+            <div class="list-stack">
+              @for (ev of securityEvents.slice(0, 5); track $index) {
+                <div class="list-item row-top">
+                  <div>
+                    <span [class]="ev.outcome === 'BLOCKED' ? 'badge-red' : ev.outcome === 'REVOKED' ? 'badge-amber' : 'badge-green'">
+                      {{ ev.outcome }}
+                    </span>
+                    <strong style="margin-left: 8px;">{{ ev.actor }}</strong>
+                    <div class="muted" style="margin-top: 2px;">{{ t(ev.actionEn, ev.actionKm) }}</div>
+                  </div>
+                  <span class="muted">{{ ev.time }}</span>
+                </div>
+              }
+            </div>
+          </div>
+        </section>
+
+        <section class="card" style="margin-top: 16px;">
+          <div class="card-head">
+            <h2 class="card-title">{{ t('CamDX & MoH Audit Ledger', 'កំណត់ត្រាការចូលមើល CamDX') }}</h2>
+            <span class="chip-muted">{{ overview?.auditLogs?.length ?? 0 }}</span>
+          </div>
+          <div class="list-stack">
+            @for (log of (overview?.auditLogs ?? []).slice(0, 6); track log.id) {
+              <div class="list-item row-top">
+                <div>
+                  <strong>{{ log.hospitalTitle || log.hospitalName }}</strong>
+                  <div class="muted">{{ log.detail }}</div>
+                </div>
+                <span class="muted">{{ log.timestampLabel }}</span>
+              </div>
+            }
+          </div>
+        </section>
+      }
+    </main>
+  </div>
+
+  <!-- ===============================================================
+       MODALS
+       =============================================================== -->
+  @if (editingAppt) {
+    <div class="modal-backdrop">
+      <div class="modal-card">
+        <h3>{{ t('Reschedule', 'កែពេលណាត់ជួប') }} — {{ editingAppt.memberName }}</h3>
+        <label>{{ t('Date', 'ថ្ងៃ') }}</label>
+        <input [(ngModel)]="editDate" />
+        <label>{{ t('Time', 'ម៉ោង') }}</label>
+        <input [(ngModel)]="editTime" />
+        <label>{{ t('Note', 'កំណត់ចំណាំ') }}</label>
+        <input [(ngModel)]="editNote" />
+        <div class="modal-actions">
+          <button class="btn-outline-sm" (click)="editingAppt = null">{{ t('Cancel', 'បោះបង់') }}</button>
+          <button class="btn-primary-sm" (click)="saveReschedule()">{{ t('Save & Sync', 'រក្សាទុក') }}</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (chatAppt) {
+    <div class="modal-backdrop">
+      <div class="modal-card">
+        <h3>{{ t('Messages', 'សារជាមួយអ្នកជំងឺ') }} — {{ chatAppt.memberName }}</h3>
+        <div class="chat-box">
+          @for (m of chatMessages; track m.id) {
+            <div [class]="m.sender === 'doc' ? 'bubble-doc' : 'bubble-me'">
+              <div class="bubble-who">{{ m.sender === 'doc' ? t('Clinic', 'គ្លីនិក') : t('Patient', 'អ្នកជំងឺ') }}</div>
+              <div>{{ m.text }}</div>
+            </div>
+          }
+        </div>
+        <div class="inline-2">
+          <input [(ngModel)]="chatInput" [placeholder]="t('Type reply...', 'សរសេរសារ...')" (keyup.enter)="sendReply()" />
+          <button class="btn-primary-sm" (click)="sendReply()">{{ t('Send', 'ផ្ញើ') }}</button>
+        </div>
+        <div class="modal-actions">
+          <button class="btn-outline-sm" (click)="chatAppt = null">{{ t('Close', 'បិទ') }}</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (intakeOpen) {
+    <div class="modal-backdrop">
+      <div class="modal-card">
+        <h3>{{ t('Register Walk-In Visit', 'ចុះឈ្មោះអ្នកជំងឺផ្ទាល់') }}</h3>
+        <label>{{ t('Health ID (Optional)', 'លេខសុខភាព (បើមាន)') }}</label>
+        <input [(ngModel)]="intakeHealthId" placeholder="PERSON-0001" />
+        <label>{{ t('Full Name', 'ឈ្មោះពេញ') }}</label>
+        <input [(ngModel)]="intakeFullName" [placeholder]="t('e.g., Sok Piseth', 'ឧ. សុខ ពិសិដ្ឋ')" />
+        <label>{{ t('Coverage', 'ប្រភេទបង់ប្រាក់') }}</label>
+        <select [(ngModel)]="intakeCoverage">
+          <option value="NSSF Member">NSSF</option>
+          <option value="IDPoor">IDPoor</option>
+          <option value="Self-Pay">Self-Pay</option>
+        </select>
+        <label>{{ t('Diagnosis / Symptom', 'អាការៈ / រោគវិនិច្ឆ័យ') }}</label>
+        <input [(ngModel)]="intakeDiagnosis" [placeholder]="t('e.g., Fever Check', 'ឧ. ពិនិត្យគ្រុនក្តៅ')" />
+        <div class="modal-actions">
+          <button class="btn-outline-sm" (click)="intakeOpen = false">{{ t('Cancel', 'បោះបង់') }}</button>
+          <button class="btn-primary-sm" (click)="submitPatientIntake()">{{ t('Register', 'ចុះឈ្មោះ') }}</button>
+        </div>
+      </div>
+    </div>
+  }
+</div>
