@@ -251,7 +251,7 @@ function resolveApiBaseUrl(): string {
       return 'http://localhost:8080/api';
     }
   }
-  return 'https://camhealth-api.onrender.com/api';
+  return 'https://camhealth-api-fopg.onrender.com/api';
 }
 
 @Injectable({ providedIn: 'root' })
