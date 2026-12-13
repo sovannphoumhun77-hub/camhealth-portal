@@ -235,10 +235,29 @@ export interface ClinicMessage {
   text: string;
 }
 
+function resolveApiBaseUrl(): string {
+  if (typeof window !== 'undefined') {
+    const param = new URLSearchParams(window.location.search).get('api');
+    if (param && param.trim()) {
+      const clean = param.trim().replace(/\/+$/, '');
+      const api = clean.endsWith('/api') ? clean : `${clean}/api`;
+      window.localStorage.setItem('camhealth_api_url', api);
+      return api;
+    }
+    const saved = window.localStorage.getItem('camhealth_api_url');
+    if (saved) return saved;
+    const host = window.location.hostname;
+    if (host === 'localhost' || host === '127.0.0.1') {
+      return 'http://localhost:8080/api';
+    }
+  }
+  return 'https://camhealth-api.onrender.com/api';
+}
+
 @Injectable({ providedIn: 'root' })
 export class MohPortalService {
   private readonly http = inject(HttpClient);
-  private readonly baseUrl = 'https://ggg0xchv-3000.asse.devtunnels.ms/api'
+  readonly baseUrl = resolveApiBaseUrl();
 
   getOverview(hospitalId: string): Observable<PortalOverview> {
     return this.http.get<PortalOverview>(`${this.baseUrl}/portal/overview?hospitalId=${encodeURIComponent(hospitalId)}`);

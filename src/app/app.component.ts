@@ -234,6 +234,14 @@ export class AppComponent implements OnInit, OnDestroy {
     return HOSPITAL_KM[name] || PROVINCE_KM[name] || name;
   }
 
+  private hospitalPortalUrl(query = ''): string {
+    const isLocal =
+      typeof window !== 'undefined' &&
+      (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+    const root = isLocal ? 'http://localhost:4300' : 'https://spirit-hospital-portal.onrender.com';
+    return query ? `${root}/?${query}` : root;
+  }
+
   hospitalBrand(idOrName: string): HospitalBrand {
     const key = (idOrName || '').toLowerCase();
     if (key === 'all' || !key) {
@@ -242,7 +250,7 @@ export class AppComponent implements OnInit, OnDestroy {
         color: '#059669',
         softBg: '#ecfdf5',
         emblem: 'hub',
-        portalUrl: 'http://localhost:4300',
+        portalUrl: this.hospitalPortalUrl(),
       };
     }
     if (key.includes('0008') || key.includes('makara')) {
@@ -251,7 +259,7 @@ export class AppComponent implements OnInit, OnDestroy {
         color: '#057a55',
         softBg: '#ecfdf5',
         emblem: 'shield',
-        portalUrl: 'http://localhost:4300/?hospital=FACILITY-0008',
+        portalUrl: this.hospitalPortalUrl('hospital=FACILITY-0008'),
       };
     }
     if (key.includes('0004') || key.includes('daun penh')) {
@@ -260,7 +268,7 @@ export class AppComponent implements OnInit, OnDestroy {
         color: '#0284c7',
         softBg: '#eff6ff',
         emblem: 'heart',
-        portalUrl: 'http://localhost:4300/?hospital=FACILITY-0004',
+        portalUrl: this.hospitalPortalUrl('hospital=FACILITY-0004'),
       };
     }
     if (key.includes('0001') || key.includes('basak')) {
@@ -269,7 +277,7 @@ export class AppComponent implements OnInit, OnDestroy {
         color: '#7c3aed',
         softBg: '#f5f3ff',
         emblem: 'clinic',
-        portalUrl: 'http://localhost:4300/?hospital=FACILITY-0001',
+        portalUrl: this.hospitalPortalUrl('hospital=FACILITY-0001'),
       };
     }
     if (key.includes('0002') || key.includes('chamkar')) {
@@ -278,7 +286,7 @@ export class AppComponent implements OnInit, OnDestroy {
         color: '#0d9488',
         softBg: '#f0fdfa',
         emblem: 'leaf',
-        portalUrl: 'http://localhost:4300/?hospital=FACILITY-0002',
+        portalUrl: this.hospitalPortalUrl('hospital=FACILITY-0002'),
       };
     }
     if (key.includes('0005') || key.includes('chumneah')) {
@@ -287,7 +295,7 @@ export class AppComponent implements OnInit, OnDestroy {
         color: '#e11d48',
         softBg: '#fff1f2',
         emblem: 'heart',
-        portalUrl: 'http://localhost:4300/?hospital=FACILITY-0005',
+        portalUrl: this.hospitalPortalUrl('hospital=FACILITY-0005'),
       };
     }
     if (key.includes('0020') || key.includes('mean chey')) {
@@ -296,7 +304,7 @@ export class AppComponent implements OnInit, OnDestroy {
         color: '#d97706',
         softBg: '#fffbeb',
         emblem: 'shield',
-        portalUrl: 'http://localhost:4300/?hospital=FACILITY-0020',
+        portalUrl: this.hospitalPortalUrl('hospital=FACILITY-0020'),
       };
     }
     if (key.includes('calmette')) {
@@ -305,7 +313,7 @@ export class AppComponent implements OnInit, OnDestroy {
         color: '#1d4ed8',
         softBg: '#eff6ff',
         emblem: 'cross',
-        portalUrl: 'http://localhost:4300/?hospital=FACILITY-0008',
+        portalUrl: this.hospitalPortalUrl('hospital=FACILITY-0008'),
       };
     }
     if (key.includes('soviet') || key.includes('russian')) {
@@ -314,7 +322,7 @@ export class AppComponent implements OnInit, OnDestroy {
         color: '#dc2626',
         softBg: '#fef2f2',
         emblem: 'cross',
-        portalUrl: 'http://localhost:4300/?hospital=FACILITY-0008',
+        portalUrl: this.hospitalPortalUrl('hospital=FACILITY-0008'),
       };
     }
     if (key.includes('pediatric')) {
@@ -323,7 +331,7 @@ export class AppComponent implements OnInit, OnDestroy {
         color: '#d97706',
         softBg: '#fffbeb',
         emblem: 'heart',
-        portalUrl: 'http://localhost:4300/?hospital=FACILITY-0004',
+        portalUrl: this.hospitalPortalUrl('hospital=FACILITY-0004'),
       };
     }
     const clean = idOrName.replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase() || 'MH';
@@ -332,7 +340,7 @@ export class AppComponent implements OnInit, OnDestroy {
       color: '#334155',
       softBg: '#f8fafc',
       emblem: 'clinic',
-      portalUrl: 'http://localhost:4300',
+      portalUrl: this.hospitalPortalUrl(),
     };
   }
 
@@ -671,8 +679,8 @@ export class AppComponent implements OnInit, OnDestroy {
       error: () => {
         this.loading = false;
         this.errorMsg = this.t(
-          'Cannot reach Spring Boot API at http://localhost:8080/api.',
-          'មិនអាចភ្ជាប់ទៅ Spring Boot API (localhost:8080) បានទេ។'
+          `Cannot reach Spring Boot API at ${this.portalService.baseUrl}.`,
+          `មិនអាចភ្ជាប់ទៅ Spring Boot API (${this.portalService.baseUrl}) បានទេ។`
         );
       },
     });
