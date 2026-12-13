@@ -238,7 +238,7 @@ export interface ClinicMessage {
 @Injectable({ providedIn: 'root' })
 export class MohPortalService {
   private readonly http = inject(HttpClient);
-  private readonly baseUrl = 'http://localhost:8080/api';
+  private readonly baseUrl = 'https://ggg0xchv-3000.asse.devtunnels.ms/api'
 
   getOverview(hospitalId: string): Observable<PortalOverview> {
     return this.http.get<PortalOverview>(`${this.baseUrl}/portal/overview?hospitalId=${encodeURIComponent(hospitalId)}`);
