@@ -235,10 +235,15 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   private hospitalPortalUrl(query = ''): string {
-    const isLocal =
-      typeof window !== 'undefined' &&
-      (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
-    const root = isLocal ? 'http://localhost:4300' : 'https://spirit-hospital-portal.onrender.com';
+    let root = 'https://spirit-hospital-portal.onrender.com';
+    if (typeof window !== 'undefined') {
+      const host = window.location.hostname;
+      if (host === 'localhost' || host === '127.0.0.1') {
+        root = 'http://localhost:4300';
+      } else if (host.endsWith('github.io')) {
+        root = 'https://sovannphoumhun77-hub.github.io/spirit-hospital-portal';
+      }
+    }
     return query ? `${root}/?${query}` : root;
   }
 
